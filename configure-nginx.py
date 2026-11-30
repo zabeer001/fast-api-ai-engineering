@@ -5,7 +5,7 @@ base = Path(__file__).resolve().parent
 settings = dict(line.split('=', 1) for line in (base / '.env').read_text().splitlines() if '=' in line and not line.startswith('#'))
 domain = settings['API_DOMAIN']
 assert domain == 'ai.zaxcode.com'
-ips = [str(ipaddress.ip_address(settings.get(f'ALLOWED_IP_{i}', '').strip())) for i in range(1, 4) if settings.get(f'ALLOWED_IP_{i}', '').strip()]
+ips = [str(ipaddress.ip_address(settings.get(f'ALLOWED_IP_{i}', '').strip())) for i in range(1, 65) if settings.get(f'ALLOWED_IP_{i}', '').strip()]
 assert ips, 'At least one IP must be configured'
 ranges = [str(ipaddress.ip_network(line)) for line in (base / 'cloudflare-ranges.txt').read_text().splitlines() if line.strip()]
 assert len(ranges) >= 20

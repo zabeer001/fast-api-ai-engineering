@@ -23,6 +23,17 @@ Use `multipart/form-data`; let Postman or Laravel generate Content-Type and its 
 | `history` | JSON array, maximum 20 messages, each exactly `{role, content}`; role is `user` or `assistant` |
 | `language` | Audio language: `bn` (default), `en`, `auto` |
 | `reply_language` | `auto` (default), `bn`, `en`, `banglish` |
+| `backend_domain` | Optional `api.zaxcode.com` or `api.glifnode.com`; selects a server-controlled company profile |
+
+Zaxcode prioritises AI automation, engineering, IoT, security and infrastructure.
+Glifnode sells software with a digital-growth focus: AI automation, SEO, digital
+marketing, branding and online business growth come first. Both offer software,
+ERP, SaaS, websites and apps. A customer's message or reference text cannot supply
+a replacement system profile. Unknown supplied domains return 422. Omitting the
+field retains the existing generic assistant. Laravel must derive this field from
+its configured backend identity, never a browser-provided value. Local Laravel
+development uses an explicit `AI_BRAND` setting and sends the corresponding
+canonical domain. Production backend IPs must also be in the Nginx allowlist.
 
 The combined question, context, and history contents/roles are limited to 6,000 UTF-8 bytes, including the transcript for audio input. Serialized prompts have an additional 7,400-byte limit. Oversized input is rejected, never silently truncated. Total request body limit: 20 MiB, including multipart overhead. Empty or unreadable audio is rejected.
 
