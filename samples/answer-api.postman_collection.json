@@ -1,0 +1,141 @@
+{
+  "info": {
+    "name": "Voice and Qwen Answer API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "type": "string",
+        "value": "{{api_key}}"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://ai.zaxcode.com"
+    },
+    {
+      "key": "api_key",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/health",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "Readiness",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/ready"
+      }
+    },
+    {
+      "name": "Answer from text",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{base_url}}/answer",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "text",
+              "type": "text",
+              "value": "hello ami ki hr system nite parbo?"
+            },
+            {
+              "key": "context",
+              "type": "text",
+              "value": "We offer an HR system with attendance and leave management. Pricing is available from sales."
+            },
+            {
+              "key": "history",
+              "type": "text",
+              "value": "[]"
+            },
+            {
+              "key": "reply_language",
+              "type": "text",
+              "value": "banglish"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Answer from audio",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{base_url}}/answer",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": ""
+            },
+            {
+              "key": "context",
+              "type": "text",
+              "value": "We offer HR software with attendance and leave management."
+            },
+            {
+              "key": "history",
+              "type": "text",
+              "value": "[]"
+            },
+            {
+              "key": "language",
+              "type": "text",
+              "value": "bn"
+            },
+            {
+              "key": "reply_language",
+              "type": "text",
+              "value": "auto"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Transcribe audio",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{base_url}}/transcribe",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": ""
+            },
+            {
+              "key": "language",
+              "type": "text",
+              "value": "bn"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

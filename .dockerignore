@@ -1,0 +1,16 @@
+models/
+.venv/
+__pycache__/
+.git/
+*.log
+test-*.flac
+
+.env
+samples/
+*.before-auth
+
+*.before-*
+romanizer/
+
+.env.*
+tools/

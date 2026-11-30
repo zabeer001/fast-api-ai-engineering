@@ -1,0 +1,86 @@
+# Secrets and local environment (commit placeholders only)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+secrets/
+
+# Downloaded models, weights, datasets, and inference caches
+models/
+ollama_models/
+.ollama/
+.cache/
+*.gguf
+*.ggml
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.tflite
+*.h5
+*.npy
+*.npz
+
+# Python environments and generated caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Logs, downloaded audio, and generated test/deployment output
+*.log
+*.log.*
+*.jsonl
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+*.webm
+*.mp4
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+test-result.json
+acceptance-results.json
+answer-resource-samples*
+acme/
+
+# Backups and previous deployment variants
+*.before-*
+*.bak
+*.old
+*~
+backups/
+answer-staging/
+main.banglish.py
+main.quality.py
+compose.banglish.yaml
+nginx.before-https
+
+# Samples: keep source scripts, portable requests, and a credential-free example
+samples/*
+!samples/*.py
+!samples/*.postman_collection.json
+!samples/*.postman_environment.example.json
+*.postman_environment.json
+
+# Editor and OS state
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

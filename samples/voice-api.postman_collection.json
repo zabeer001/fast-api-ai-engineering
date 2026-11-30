@@ -1,0 +1,40 @@
+{
+  "info": {
+    "name": "Voice API - Banglish",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Transcribe Bangla to Banglish",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{app_1_api_key}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": null
+            },
+            {
+              "key": "language",
+              "type": "text",
+              "value": "bn"
+            }
+          ]
+        },
+        "url": "{{base_url}}/transcribe"
+      }
+    }
+  ]
+}
