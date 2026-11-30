@@ -1,4 +1,4 @@
-# Voice service
+# FastAPI AI Engineering
 
 FastAPI service for audio transcription and context-grounded text answers, with
 Whisper, a Bengali-to-Banglish romanizer, and a private local Qwen model through
