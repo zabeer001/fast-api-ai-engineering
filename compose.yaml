@@ -27,14 +27,14 @@ services:
     image: ${OLLAMA_IMAGE:?Set the pinned Ollama image digest}
     restart: unless-stopped
     init: true
-    mem_limit: 3g
+    mem_limit: ${OLLAMA_MEMORY_LIMIT:-6g}
     cpus: 1.5
     environment:
       OLLAMA_HOST: 0.0.0.0:11434
       OLLAMA_NUM_PARALLEL: "1"
       OLLAMA_MAX_LOADED_MODELS: "1"
       OLLAMA_MAX_QUEUE: "1"
-      OLLAMA_CONTEXT_LENGTH: "8192"
+      OLLAMA_CONTEXT_LENGTH: "${OLLAMA_CONTEXT_LENGTH:-32768}"
       OLLAMA_NO_CLOUD: "1"
     volumes:
       - ollama_models:/root/.ollama

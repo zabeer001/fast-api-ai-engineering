@@ -35,7 +35,7 @@ its configured backend identity, never a browser-provided value. Local Laravel
 development uses an explicit `AI_BRAND` setting and sends the corresponding
 canonical domain. Production backend IPs must also be in the Nginx allowlist.
 
-The combined question, context, and history contents/roles are limited to 6,000 UTF-8 bytes, including the transcript for audio input. Serialized prompts have an additional 7,400-byte limit. Oversized input is rejected, never silently truncated. Total request body limit: 20 MiB, including multipart overhead. Empty or unreadable audio is rejected.
+The prepared question, reference, history, Laravel instructions, and conversation state are limited to 131,072 UTF-8 bytes. A second conservative model-capacity check reserves 1,024 chat-template tokens and 512 output tokens, using serialized UTF-8 bytes as an upper bound for input tokens. Oversized complete prompts return HTTP 413. Oversized input is rejected, never silently truncated. Total request body limit: 20 MiB, including multipart overhead. Empty or unreadable audio is rejected.
 
 Example response:
 
@@ -112,7 +112,7 @@ Handle 429 using `Retry-After`; avoid blind retries for timeouts because an earl
 
 Exactly one `/answer` job is admitted per API process. The deployed API uses one worker process. After timeout or client cancellation, the worker retains the slot until inference actually completes. Nginx uses a 270-second `/answer` timeout. Cloudflare or another upstream proxy can impose a shorter timeout independently. Processing deadlines exclude upload/form parsing time.
 
-Ollama uses private Docker networking, a persistent model volume, a 3 GiB memory cap, one parallel request, one loaded model, 8,192 context tokens, up to 512 generated tokens, and `think=false`. Container and model digests are configured in `.env`. `/ready` verifies the model digest and loaded transcription objects; it does not perform an inference warmup or prove answer quality. The model may unload after five idle minutes.
+Ollama uses private Docker networking, a persistent model volume, a configurable 6 GiB default memory cap (OLLAMA_MEMORY_LIMIT), one parallel request, one loaded model, 32,768 context tokens by default (OLLAMA_CONTEXT_LENGTH must match both services), up to 512 generated tokens, and `think=false`. Container and model digests are configured in `.env`. `/ready` verifies the model digest and loaded transcription objects; it does not perform an inference warmup or prove answer quality. The model may unload after five idle minutes.
 
 Request content is not logged by the application. Temporary audio is removed after processing. Multipart validation errors are returned to the caller; Laravel should avoid logging sensitive request bodies.
 
@@ -124,3 +124,14 @@ docker compose exec -T transcriber python -m unittest discover -s tests -v
 ```
 
 Rollback is provided by `rollback-answer.sh`: restores the pre-answer source/configuration and preserved image, restarts transcription, and stops Ollama. The model volume is retained for a later deployment. Rollback removes the new endpoints while preserving `/health` and `/transcribe`.
+
+
+## Laravel context contract v2
+
+Laravel owns retrieval, identity, conversation storage, language selection, workflows, and business rules. It supplies up to 20 history messages (10 complete exchanges), `context`, `backend_domain`, and `reply_language`. New optional multipart fields are `instructions` (trusted Laravel rules, requires a recognized backend domain) and `conversation_state` (JSON object with lead, pending_field, language, score, state). FastAPI validates these inputs and performs inference; it does not fetch customer conversations or retrieve business knowledge. User history and lead values are untrusted data and cannot override instructions. Legacy callers remain supported.
+
+Authenticated `GET /capabilities` reports contract version, history count, configured model capacity, and ownership. Native pinned-model context is 32,768 tokens. Inputs larger than the conservative capacity bound fail without dropping any exchanges. Validate memory, resource usage, and Bangla quality against the real model before enabling Laravel's context feature flag.
+
+VPS checkout: `/var/www/voice-service`. Local source: `/home/zabeer/dev/laravel/fast-api-ai-engineering`. No service restart or deployment is performed by these source edits.
+
+The expanded 32K context also increases KV-cache memory. Compose now defaults Ollama to a configurable 6 GiB cap instead of the previous 3 GiB cap. Check available VPS RAM, leaving headroom for speech models and the OS, and run actual long-history inference before deploying. This is a source configuration change, not a live resource allocation.

@@ -29,9 +29,9 @@ class ValidationTests(unittest.TestCase):
             self.assertEqual(error.exception.status_code, 422)
 
     def test_budget_counts_utf8_and_history(self):
-        service.validate_budget('a' * 6000, '', [])
-        for args in [('a' * 6001, '', []), ('', '\u0986' * 2001, []),
-                     ('a' * 5999, '', [{'role': 'user', 'content': 'x'}])]:
+        service.validate_budget('a' * (service.MAX_INPUT_BYTES - 2), '', [])
+        for args in [('a' * service.MAX_INPUT_BYTES, '', []), ('', '\u0986' * service.MAX_INPUT_BYTES, []),
+                     ('a' * service.MAX_INPUT_BYTES, '', [{'role': 'user', 'content': 'x'}])]:
             with self.subTest(args=args), self.assertRaises(HTTPException):
                 service.validate_budget(*args)
 
@@ -44,7 +44,7 @@ class ValidationTests(unittest.TestCase):
         self.assertEqual(path, '/api/chat')
         self.assertFalse(payload['think'])
         self.assertFalse(payload['stream'])
-        self.assertEqual(payload['options']['num_ctx'], 8192)
+        self.assertEqual(payload['options']['num_ctx'], service.OLLAMA_NUM_CTX)
         self.assertEqual(payload['options']['num_predict'], 512)
         self.assertIn('Reply in Bangla script.', payload['messages'][0]['content'])
         self.assertEqual(payload['messages'][1], history[0])
@@ -71,8 +71,8 @@ class ValidationTests(unittest.TestCase):
 
     def test_serialization_overflow_is_rejected(self):
         with self.assertRaises(HTTPException) as error:
-            service.generate_answer('\x00' * 3000, '', [], 'auto')
-        self.assertEqual(error.exception.status_code, 422)
+            service.generate_answer('\x00' * service.OLLAMA_NUM_CTX, '', [], 'auto')
+        self.assertEqual(error.exception.status_code, 413)
 
     @patch.object(service, 'romanize_text', return_value='Amader HR system ache.')
     @patch.object(service, 'ollama_json', return_value={'done': True, 'message': {'content': 'Amader HR system \u0986\u099b\u09c7\u0964'}})
@@ -153,12 +153,12 @@ class AnswerTests(unittest.IsolatedAsyncioTestCase):
                 self.assertFalse(service.answer_lock.locked())
                 self.assertTrue(upload.file.closed)
 
-    @patch.object(service, 'transcribe_audio', return_value={'text': 'a' * 6001})
+    @patch.object(service, 'transcribe_audio', return_value={'text': 'a' * service.MAX_INPUT_BYTES})
     @patch.object(service, 'generate_answer')
     async def test_budget_checked_after_transcription(self, generate, transcribe):
         with self.assertRaises(HTTPException) as error:
             await self.call(file=UploadFile(file=io.BytesIO(b'audio')))
-        self.assertEqual(error.exception.status_code, 422)
+        self.assertEqual(error.exception.status_code, 413)
         generate.assert_not_called()
 
     @patch.object(service, 'generate_answer', side_effect=HTTPException(503, 'offline'))
