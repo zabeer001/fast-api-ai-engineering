@@ -67,7 +67,7 @@ class ValidationTests(unittest.TestCase):
 
     def test_history_count_limit(self):
         with self.assertRaises(HTTPException):
-            service.parse_history(json.dumps([{'role': 'user', 'content': 'a'}] * 21))
+            service.parse_history(json.dumps([{'role': 'user', 'content': 'a'}] * 11))
 
     def test_serialization_overflow_is_rejected(self):
         with self.assertRaises(HTTPException) as error:

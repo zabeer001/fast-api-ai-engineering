@@ -1,0 +1,33 @@
+name: fastapi-ai-local
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    mem_limit: 192m
+    environment:
+      POSTGRES_DB: local_ai
+      POSTGRES_USER: local_ai
+      POSTGRES_PASSWORD: ${AI_LOCAL_DB_PASSWORD:?Use --env-file .env.local}
+    volumes: ["local_database:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U local_ai -d local_ai"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.local
+    env_file: [.env.local]
+    networks: [default, ollama]
+    mem_limit: 256m
+    ports: ["127.0.0.1:18000:8000"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+volumes:
+  local_database:
+
+networks:
+  ollama:
+    external: true
+    name: ollama-local

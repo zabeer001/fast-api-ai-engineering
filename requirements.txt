@@ -1,5 +1,3 @@
-fastapi
-uvicorn
-python-multipart
+-r requirements-core.txt
 faster-whisper
 huggingface_hub

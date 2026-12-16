@@ -12,7 +12,7 @@ answer generation.
 | GET | `/health` | Process health |
 | GET | `/ready` | Transcription and configured model availability |
 | POST | `/transcribe` | Audio to text |
-| POST | `/answer` | Text or audio, optional context/history, to answer |
+| POST | `/answer` | Text or audio to answer; FastAPI retrieves company knowledge |
 
 Requests use `multipart/form-data`, not raw JSON. All routes except `/health`
 require a Bearer API key. Nginx can additionally restrict callers by IP.
@@ -65,3 +65,7 @@ ACME challenges, staging directories, and previous deployment backups.
 The example environment files contain placeholders only.
 
 The romanizer includes its upstream [IndicXlit license](romanizer/LICENSE.IndicXlit).
+
+## SQLAlchemy and MVC
+
+See [MVC-ARCHITECTURE.md](MVC-ARCHITECTURE.md) for application layers, environment configuration and Alembic migrations.

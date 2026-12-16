@@ -10,18 +10,65 @@ services:
     volumes:
       - ./models:/models:ro
     depends_on:
+      postgres:
+        condition: service_healthy
       romanizer:
         condition: service_healthy
     networks:
       - laravel
       - romanization
       - inference
+      - intelligence
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
       interval: 30s
       timeout: 10s
       start_period: 60s
       retries: 3
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${AI_POSTGRES_DB:-customer_intelligence}
+      POSTGRES_USER: ${AI_POSTGRES_USER:-ai_service}
+      POSTGRES_PASSWORD: ${AI_POSTGRES_PASSWORD:?Set a strong PostgreSQL password}
+    volumes:
+      - ai_postgres:/var/lib/postgresql/data
+    networks: [intelligence]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  enrichment:
+    build: .
+    command: python enrichment_worker.py
+    restart: unless-stopped
+    profiles: [intelligence]
+    env_file: [.env]
+    networks: [intelligence]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      transcriber:
+        condition: service_healthy
+
+  pgadmin:
+    image: dpage/pgadmin4:9
+    profiles: [admin]
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?Set a strong pgAdmin password}
+      PGADMIN_CONFIG_ENHANCED_COOKIE_PROTECTION: 'True'
+    ports: ["127.0.0.1:${PGADMIN_PORT:-5050}:80"]
+    volumes: ["ai_pgadmin:/var/lib/pgadmin"]
+    networks: [intelligence]
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   ollama:
     image: ${OLLAMA_IMAGE:?Set the pinned Ollama image digest}
@@ -35,6 +82,8 @@ services:
       OLLAMA_MAX_LOADED_MODELS: "1"
       OLLAMA_MAX_QUEUE: "1"
       OLLAMA_CONTEXT_LENGTH: "${OLLAMA_CONTEXT_LENGTH:-32768}"
+      OLLAMA_FLASH_ATTENTION: "${OLLAMA_FLASH_ATTENTION:-1}"
+      OLLAMA_KV_CACHE_TYPE: "${OLLAMA_KV_CACHE_TYPE:-q8_0}"
       OLLAMA_NO_CLOUD: "1"
     volumes:
       - ollama_models:/root/.ollama
@@ -63,6 +112,8 @@ services:
       retries: 3
 
 networks:
+  intelligence:
+    internal: true
   inference:
     internal: true
   romanization:
@@ -73,3 +124,6 @@ networks:
 
 volumes:
   ollama_models:
+
+  ai_postgres:
+  ai_pgadmin:

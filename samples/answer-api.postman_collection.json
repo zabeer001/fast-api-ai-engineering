@@ -58,11 +58,6 @@
               "value": "hello ami ki hr system nite parbo?"
             },
             {
-              "key": "context",
-              "type": "text",
-              "value": "We offer an HR system with attendance and leave management. Pricing is available from sales."
-            },
-            {
               "key": "history",
               "type": "text",
               "value": "[]"
@@ -89,11 +84,6 @@
               "key": "file",
               "type": "file",
               "src": ""
-            },
-            {
-              "key": "context",
-              "type": "text",
-              "value": "We offer HR software with attendance and leave management."
             },
             {
               "key": "history",
@@ -134,6 +124,28 @@
               "value": "bn"
             }
           ]
+        }
+      }
+    },
+    {
+      "name": "Answer (JSON, FastAPI company context)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/answer",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"Can you automate orders for my business?\",\n  \"reply_language\": \"en\",\n  \"ai_metadata\": {\n    \"name\": \"Rahim\",\n    \"business\": \"Garments buying house\",\n    \"location\": \"Dhaka\",\n    \"language\": \"en\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         }
       }
     }

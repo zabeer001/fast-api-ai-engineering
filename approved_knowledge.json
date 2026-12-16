@@ -1,0 +1,42 @@
+[
+  {"id": 2, "title": "Services", "triggers": "hello, hi, services, service list, apnara ki ki service den, কী সার্ভিস, what services do you provide, what services do you offer", "current_faq": 1,
+   "bn": "আমরা ওয়েবসাইট, অ্যাপ, SaaS, ERP, UI/UX, SEO, অটোমেশন ও বিজনেস সিস্টেম তৈরি করি। কোনটি দরকার?",
+   "en": "We offer websites, apps, SaaS, ERP, UI/UX, SEO, automation and business systems. Which do you need?"
+  },
+  {"id": 3, "title": "Website pricing", "triggers": "website price, website cost, website banate koto lagbe, website er dam koto, laravel price, elementor price, how much does a website cost, website banate koto taka lagbe", "current_faq": 11,
+   "bn": "স্যার, খরচ কাজের জটিলতার ওপর নির্ভর করে। আপনার ব্যবসা অডিট করে অটোমেশনের মাধ্যমে কোথায় খরচ কমানো যায় তা দেখে টিম কোটেশন দেবে ও যোগাযোগ করবে। মারিয়া: +880 1837 256 308। টেকনিক্যাল আলোচনা: 01926645737। সকাল ৯টা–রাত ১২টা, বাংলাদেশ সময়।",
+   "en": "Sir, pricing depends on complexity. Our team will contact you to audit your business, identify how automation could reduce operating costs, and prepare a quote. Maria: +880 1837 256 308. Technical discussions: 01926645737. 9 AM–12 midnight, Bangladesh time."
+  },
+  {"id": 6, "title": "Apps and business software", "triggers": "app price, android app, ios app, saas, erp, business system, app banate koto lagbe, erp price, how much does an app cost, app banate koto taka lagbe, erp banate koto lagbe", "current_faq": null,
+   "bn": "স্যার, খরচ কাজের জটিলতার ওপর নির্ভর করে। আপনার ব্যবসা অডিট করে অটোমেশনের মাধ্যমে কোথায় খরচ কমানো যায় তা দেখে টিম কোটেশন দেবে ও যোগাযোগ করবে। মারিয়া: +880 1837 256 308। টেকনিক্যাল আলোচনা: 01926645737। সকাল ৯টা–রাত ১২টা, বাংলাদেশ সময়।",
+   "en": "Sir, pricing depends on complexity. Our team will contact you to audit your business, identify how automation could reduce operating costs, and prepare a quote. Maria: +880 1837 256 308. Technical discussions: 01926645737. 9 AM–12 midnight, Bangladesh time."
+  },
+  {"id": 9, "title": "SEO", "triggers": "seo, seo price, seo korte koto lagbe, ranking guarantee, এসইও", "current_faq": null,
+   "bn": "SEO-তে অডিট, কীওয়ার্ড পরিকল্পনা, সাইটের উন্নতি ও রিপোর্টিং করি। দাম সাইট ও লক্ষ্যের ওপর নির্ভর করে; নির্দিষ্ট র‍্যাংক বা তারিখের গ্যারান্টি দিই না।",
+   "en": "SEO includes an audit, keyword planning, site improvements and reporting. Pricing depends on your site and goals; rankings or ranking dates are not guaranteed."
+  },
+  {"id": 12, "title": "Automation", "triggers": "automation, whatsapp automation, whatsapp auto reply chai, crm integration, api integration, অটোমেশন", "current_faq": null,
+   "bn": "অটো রিপ্লাই, লিড সংগ্রহ ও CRM বা অন্য টুলের ইন্টিগ্রেশন করতে পারি। আপনার ব্যবসা কী নিয়ে?",
+   "en": "We can automate replies, capture leads and connect CRMs or other tools. What does your business do?"
+  },
+  {"id": 14, "title": "UI/UX design", "triggers": "ui ux, ui ux design, design price, redesign, ইউআই ইউএক্স", "current_faq": null,
+   "bn": "ওয়েবসাইট, অ্যাপ ও ড্যাশবোর্ডের UI/UX ডিজাইন করি। ডিজাইনের পরিধি দেখে কোট নিশ্চিত হবে। আপনার ব্যবসা কী নিয়ে?",
+   "en": "We design website, app and dashboard interfaces. The quote depends on design scope. What does your business do?"
+  },
+  {"id": 15, "title": "Timeline", "triggers": "timeline, delivery time, koto din lagbe, কতদিন লাগবে", "current_faq": null,
+   "bn": "প্রয়োজন ও কাজের পরিধি পর্যালোচনা করে টিম সময় নিশ্চিত করবে। নির্দিষ্ট ডেলিভারি তারিখ আগে থেকে বলা যাবে না। ",
+   "en": "The team confirms the timeline after reviewing requirements and scope. We cannot promise a delivery date in advance. "
+  },
+  {"id": 16, "title": "Public demos", "triggers": "demo, demo link den, erp demo, ecommerce demo, portfolio, ডেমো, can you show me a demo, e commerce demo", "current_faq": 8,
+   "bn": "অনুমোদিত ডেমো ও ভিডিও: https://erplaravelposdemo.zaxcode.com https://www.facebook.com/share/v/1DgS47kG3N/ https://drive.google.com/file/d/1QF9-7ITzIcWDymLKbvHUI6liY8Dcve5d/edit https://drive.google.com/file/d/1YQSP6VeHTY1l9FZemYA8snmMs7E-qGGR/view?usp=sharing https://wp-ecommerce.glifnode.com https://wp-ecommerce.glifnode.com/wp-admin https://drive.google.com/file/d/1dAeeyhIUipEKiTWTDravi_27oGttIJYE/view?usp=sharing ডেমোতে নির্বাচিত ফিচার আছে; লগইন ইউজারনেম বা পাসওয়ার্ড শেয়ার করা হয় না।",
+   "en": "Approved demos and walkthroughs: https://erplaravelposdemo.zaxcode.com https://www.facebook.com/share/v/1DgS47kG3N/ https://drive.google.com/file/d/1QF9-7ITzIcWDymLKbvHUI6liY8Dcve5d/edit https://drive.google.com/file/d/1YQSP6VeHTY1l9FZemYA8snmMs7E-qGGR/view?usp=sharing https://wp-ecommerce.glifnode.com https://wp-ecommerce.glifnode.com/wp-admin https://drive.google.com/file/d/1dAeeyhIUipEKiTWTDravi_27oGttIJYE/view?usp=sharing Demos show selected features. Login usernames and passwords are not shared."
+  },
+  {"id": 18, "title": "Payment and quotation", "triggers": "payment, payment methods, advance, discount, refund, quotation, payment kivabe korbo, how can i pay, how can international clients pay you, how can i pay from the usa", "current_faq": 116,
+   "bn": "পেমেন্ট, অগ্রিম, ডিসকাউন্ট ও রিফান্ডের শর্ত টিম কোট বা চুক্তিতে নিশ্চিত করবে। আন্তর্জাতিক পেমেন্টে TapTap Send বা Upwork ব্যবহার করা যায়; বিস্তারিত টিম নিশ্চিত করবে।",
+   "en": "The team confirms payment, advance, discount and refund terms in the quote or contract. International payments can use TapTap Send or Upwork; confirm payment details with the team."
+  },
+  {"id": 22, "title": "Contact and human support", "triggers": "contact, phone number, office, address, human, call me, support, complaint, manusher sathe kotha bolte chai, where is your office, office kothay, do you serve clients worldwide", "current_faq": null,
+   "bn": "কোটেশনের জন্য মারিয়া: +880 1837 256 308। টেকনিক্যাল আলোচনা: 01926645737, বাংলাদেশ সময় সকাল ৯টা–রাত ১২টা। অফিস: Flat D-2, House 45, Road 05, Sector 10, Uttara, Dhaka 1230। টিম ২৪ ঘণ্টার মধ্যে যোগাযোগ করে।",
+   "en": "Quotations: Maria, +880 1837 256 308. Technical discussions: 01926645737, 9 AM–12 midnight Bangladesh time. Office: Flat D-2, House 45, Road 05, Sector 10, Uttara, Dhaka 1230. The team responds within 24 hours."
+  }
+]

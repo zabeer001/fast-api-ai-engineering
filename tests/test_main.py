@@ -133,3 +133,17 @@ class TranscriptionTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TextOnlyLocalModeTests(unittest.IsolatedAsyncioTestCase):
+    async def test_local_startup_skips_voice_and_reports_model_readiness(self):
+        import os
+        with patch.object(service, 'TEXT_ONLY', True), patch.object(service.app, 'state', SimpleNamespace()), patch.dict(os.environ, {'APP_1_API_KEY':'local-first','APP_2_API_KEY':'local-second'}):
+            async with service.lifespan(service.app):
+                self.assertIsNone(service.app.state.model)
+                self.assertIsNone(service.app.state.bengali_model)
+                with patch.object(service, 'model_available', return_value=True):
+                    self.assertEqual(service.ready().status_code, 200)
+                with self.assertRaises(HTTPException) as error:
+                    service.transcribe_audio(None, 'en')
+                self.assertEqual(error.exception.status_code, 503)

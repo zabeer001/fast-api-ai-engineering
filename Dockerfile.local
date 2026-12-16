@@ -1,0 +1,11 @@
+FROM python:3.11-slim
+WORKDIR /app
+COPY requirements-core.txt ./
+RUN pip install --no-cache-dir -r requirements-core.txt
+ENV TEXT_ONLY=true PYTHONUNBUFFERED=1
+COPY app ./app
+COPY alembic ./alembic
+COPY alembic.ini main.py customer_engine.py memory_store.py enrichment_worker.py request_history.py seed_knowledge.py approved_knowledge.json ./
+COPY sql ./sql
+COPY tests ./tests
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

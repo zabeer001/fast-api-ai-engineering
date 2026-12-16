@@ -13,17 +13,17 @@ All routes except `/health` require `Authorization: Bearer YOUR_API_KEY`. Nginx 
 
 ## Requests
 
-Use `multipart/form-data`; let Postman or Laravel generate Content-Type and its boundary.
+Use `application/json` for text requests with native JSON objects/arrays. Use `multipart/form-data` for audio uploads; let Postman or Laravel generate its boundary.
 
 | Field | Description |
 | --- | --- |
 | `text` | Nonempty typed question; mutually exclusive with a nonempty `file` |
 | `file` | Audio upload, such as MP3; transcribed before Qwen is called |
-| `context` | Optional relevant knowledge text, retrieved by Laravel |
-| `history` | JSON array, maximum 20 messages, each exactly `{role, content}`; role is `user` or `assistant` |
+| `context` | Deprecated and ignored; FastAPI retrieves approved company facts |
+| `history` | JSON array, maximum 10 messages, each exactly `{role, content}`; role is `user` or `assistant` |
 | `language` | Audio language: `bn` (default), `en`, `auto` |
 | `reply_language` | `auto` (default), `bn`, `en`, `banglish` |
-| `backend_domain` | Optional `api.zaxcode.com` or `api.glifnode.com`; selects a server-controlled company profile |
+| `backend_domain` | Optional compatibility assertion; must match the company selected by the Bearer API key |
 
 Zaxcode prioritises AI automation, engineering, IoT, security and infrastructure.
 Glifnode sells software with a digital-growth focus: AI automation, SEO, digital
@@ -35,7 +35,7 @@ its configured backend identity, never a browser-provided value. Local Laravel
 development uses an explicit `AI_BRAND` setting and sends the corresponding
 canonical domain. Production backend IPs must also be in the Nginx allowlist.
 
-The prepared question, reference, history, Laravel instructions, and conversation state are limited to 131,072 UTF-8 bytes. A second conservative model-capacity check reserves 1,024 chat-template tokens and 512 output tokens, using serialized UTF-8 bytes as an upper bound for input tokens. Oversized complete prompts return HTTP 413. Oversized input is rejected, never silently truncated. Total request body limit: 20 MiB, including multipart overhead. Empty or unreadable audio is rejected.
+The prepared question, reference, history, server instructions, and conversation state are limited to 131,072 UTF-8 bytes. A second conservative model-capacity check reserves 1,024 chat-template tokens and 512 output tokens, using serialized UTF-8 bytes as an upper bound for input tokens. Oversized complete prompts return HTTP 413. Oversized input is rejected, never silently truncated. Total request body limit: 20 MiB, including multipart overhead. Empty or unreadable audio is rejected.
 
 Example response:
 
@@ -45,7 +45,7 @@ Example response:
 
 Audio currently follows the existing Banglish transcription behavior. Banglish answers are also passed through the romanizer when the model emits Bangla script. To receive Bangla script, explicitly set `reply_language=bn`; English product/feature names can be retained to avoid inaccurate translation. For automatic spoken-language detection use `language=auto`.
 
-Laravel owns retrieval and chat storage. Context is reference material, not a source of system instructions. Business facts must come from the context; absent information should produce a clarification rather than fabricated pricing or features. Model output still needs application-level quality review.
+FastAPI owns company knowledge retrieval and business rules. It supplies approved reference facts to the model; absent information should produce a clarification rather than fabricated pricing or features. Laravel may relay customer conversation history; `/whatsapp/reply` provides FastAPI-owned persistent conversations. Model output still needs application-level quality review.
 
 ### Observed quality limits
 
@@ -53,7 +53,7 @@ Deployment QA found that Qwen3-1.7B can produce inaccurate Bangla-script busines
 
 ## Postman
 
-Import `samples/answer-api.postman_collection.json`. Set collection variables `base_url`, `api_key`, and the audio file path. The included API key is an empty placeholder. Text and audio examples include context, history, and reply language.
+Import `samples/answer-api.postman_collection.json`. Set collection variables `base_url`, `api_key`, and the audio file path. The included API key is an empty placeholder. Text and audio examples include history and reply language; company context is retrieved by FastAPI.
 
 ## Laravel example
 
@@ -71,7 +71,6 @@ Add configuration values in your Laravel application (examples only; no Laravel 
 use Illuminate\Support\Facades\Http;
 
 $fields = [
-    'context' => $retrievedContext,
     'history' => json_encode($recentMessages, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
     'reply_language' => 'auto',
 ];
@@ -97,7 +96,7 @@ try {
 }
 ```
 
-Handle 429 using `Retry-After`; avoid blind retries for timeouts because an earlier job may still be running. Laravel should authenticate its own end user and provide only that user's permitted context/history.
+Handle 429 using `Retry-After`; avoid blind retries for timeouts because an earlier job may still be running. Laravel should authenticate its own end user and provide only that user's permitted customer data/history.
 
 ## Errors and operation
 
@@ -126,12 +125,64 @@ docker compose exec -T transcriber python -m unittest discover -s tests -v
 Rollback is provided by `rollback-answer.sh`: restores the pre-answer source/configuration and preserved image, restarts transcription, and stops Ollama. The model volume is retained for a later deployment. Rollback removes the new endpoints while preserving `/health` and `/transcribe`.
 
 
-## Laravel context contract v2
+## FastAPI-owned company context (contract v6)
 
-Laravel owns retrieval, identity, conversation storage, language selection, workflows, and business rules. It supplies up to 20 history messages (10 complete exchanges), `context`, `backend_domain`, and `reply_language`. New optional multipart fields are `instructions` (trusted Laravel rules, requires a recognized backend domain) and `conversation_state` (JSON object with lead, pending_field, language, score, state). FastAPI validates these inputs and performs inference; it does not fetch customer conversations or retrieve business knowledge. User history and lead values are untrusted data and cannot override instructions. Legacy callers remain supported.
+Laravel is the transport/infrastructure layer. It sends the customer message (or audio), Bearer authentication, optional language and conversation data. FastAPI owns company identity, business instructions and retrieval. Laravel does not need RAG or company context.
 
-Authenticated `GET /capabilities` reports contract version, history count, configured model capacity, and ownership. Native pinned-model context is 32,768 tokens. Inputs larger than the conservative capacity bound fail without dropping any exchanges. Validate memory, resource usage, and Bangla quality against the real model before enabling Laravel's context feature flag.
+`APP_1_API_KEY` selects Zaxcode and `APP_2_API_KEY` selects Glifnode. A conflicting `backend_domain` is rejected with 403. Existing `context` and `instructions` form fields are deprecated and ignored on HTTP `/answer`; customer data cannot override the server policy.
+
+Edit company FAQs in `approved_knowledge.json` in this FastAPI project. Brand priorities and rules live in `app/services/inference.py` (`BRAND_PROFILES`, `BRAND_POLICY`). `app/services/answer_context.py` selects relevant FAQs and retrieves approved, tenant-scoped knowledge from PostgreSQL using the existing KnowledgeService. It falls back to bundled FAQs when the database is unavailable. Retrieval also runs after audio transcription. No documents or embeddings are required from Laravel.
+
+After editing bundled FAQs or policy, rebuild the API image. For local development:
+
+```bash
+docker compose --env-file .env.local -f compose.local.yaml up -d --build api
+```
+
+Minimal multipart request (JSON is also supported):
+
+```bash
+curl http://127.0.0.1:18000/answer \
+  -H "Authorization: Bearer YOUR_APP_1_API_KEY" \
+  -F "text=What services do you offer?" \
+  -F "reply_language=en"
+```
+
+Authenticated `GET /capabilities` reports contract version and ownership. `/answer` can still accept up to 10 history messages and optional customer metadata; the existing `/whatsapp/reply` flow owns persistent conversations. `/answer` does not persist a conversation merely from a text request. Keep customer facts separate from company knowledge.
 
 VPS checkout: `/var/www/voice-service`. Local source: `/home/zabeer/dev/laravel/fast-api-ai-engineering`. No service restart or deployment is performed by these source edits.
 
 The expanded 32K context also increases KV-cache memory. Compose now defaults Ollama to a configurable 6 GiB cap instead of the previous 3 GiB cap. Check available VPS RAM, leaving headroom for speech models and the OS, and run actual long-history inference before deploying. This is a source configuration change, not a live resource allocation.
+
+For an 8 GB shared CPU host, the deployment uses OLLAMA_MEMORY_LIMIT=4g with OLLAMA_FLASH_ATTENTION=1 and OLLAMA_KV_CACHE_TYPE=q8_0. Validate actual memory and long-history inference before activation; the example 6g cap remains configurable for larger hosts. KV-cache quantization changes cache precision, not the pinned model weights.
+
+
+## JSON text requests
+
+`POST /answer` accepts `Content-Type: application/json` with the same Bearer authentication and company retrieval as multipart. Audio uploads still use multipart. JSON `history` is an array, `ai_metadata` and `conversation_state` are objects, and mode flags are booleans (not serialized strings).
+
+```json
+{
+  "text": "Can you automate orders for my business?",
+  "reply_language": "en",
+  "ai_metadata": {
+    "name": "Rahim",
+    "business": "Garments buying house",
+    "location": "Dhaka",
+    "language": "en"
+  }
+}
+```
+
+Only `text` is required. Metadata is included in ordinary answers as well as memory mode. Company context and instructions remain server-owned. Invalid field types, unknown fields, unsupported customer facts, and invalid history/state return validation errors. For extracted customer updates, use `memory_mode: true` without history.
+
+Laravel can send its normal JSON request:
+
+```php
+$response = Http::withToken(config('services.voice_ai.key'))
+    ->acceptJson()
+    ->post(config('services.voice_ai.url').'/answer', [
+        'text' => $question,
+        // Optional: 'ai_metadata' => $savedCustomerFacts,
+    ]);
+```
