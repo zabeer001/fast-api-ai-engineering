@@ -1,5 +1,9 @@
+import json
 import uuid
-from fastapi import APIRouter,HTTPException,Request
+from starlette.concurrency import run_in_threadpool
+from app.services import inference
+from app.services.whatsapp_rag import load_facts, save_facts, reply_language
+from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from app.core.config import settings
 from app.database.session import session_scope
 from app.services.customers import CustomerService
@@ -20,6 +24,41 @@ def tenant(request,require_engine=True):
 def reply(payload:Incoming,request:Request):
     brand=tenant(request)
     with session_scope() as session:return CustomerService(session).reply(payload,brand)
+
+@router.post('/answer')
+async def rag_answer(payload: Incoming, request: Request):
+    brand = tenant(request)
+    if brand != 'api.zaxcode.com':
+        raise HTTPException(403, 'Zaxcode API key required.')
+    if payload.kind not in {'text', 'audio'}:
+        raise HTTPException(422, 'A text question or voice transcript is required.')
+    facts = await run_in_threadpool(load_facts, brand, payload)
+    language = reply_language(payload.text, facts.get('language'))
+    customer_facts = {field: value for field, value in facts.items() if field != 'language'}
+    result = await inference.answer_request(
+        text=payload.text, file=None, context='', history='[]', language='auto',
+        reply_language=language, backend_domain=None, instructions='',
+        conversation_state='{}', business='', ai_metadata=json.dumps(customer_facts),
+        memory_mode=True, whatsapp_fast=False, request=request,
+    )
+    await run_in_threadpool(save_facts, brand, payload, facts, language, result['memory_updates'])
+    return {'answer': result['answer']}
+
+
+@router.post('/transcribe')
+def private_transcription(request: Request, file: UploadFile = File(...)):
+    if tenant(request) != 'api.zaxcode.com':
+        raise HTTPException(403, 'Zaxcode API key required.')
+    return inference.transcribe_audio(file, 'auto', romanize=False)
+
+
+@router.post('/metadata')
+def customer_metadata(payload: Scope, request: Request):
+    brand = tenant(request)
+    if brand != 'api.zaxcode.com':
+        raise HTTPException(403, 'Zaxcode API key required.')
+    return {'ai_metadata': load_facts(brand, payload)}
+
 
 @router.post('/delivered')
 def delivered(payload:Delivery,request:Request):

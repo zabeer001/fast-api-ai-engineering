@@ -1,9 +1,10 @@
-import re,time
+import concurrent.futures
+import time
 from fastapi import HTTPException
 from app.repositories.customers import CustomerRepository
 from app.models.entities import Message,StaffTask
 from app.services.reply_policy import capture,approved,FIELDS
-from app.services.knowledge import KnowledgeService
+from app.services.whatsapp_rag import reply_language
 
 class CustomerService:
     def __init__(self,session):
@@ -15,33 +16,34 @@ class CustomerService:
         if message.body!=payload.text:raise HTTPException(409,'Message ID already has different content.')
         if message.answer:return {'answer':message.answer,'conversation_id':conversation.id,'cached':True}
         facts=capture(payload.text,conversation.ai_metadata,payload.verified_phone)
+        if payload.kind in {'text', 'audio'}:
+            language = reply_language(payload.text, conversation.ai_metadata.get('language'))
+            answer = self._generate(payload.text, conversation.ai_metadata, tenant, language)
+            task_kind = None
+        else:
+            answer, task_kind = approved(payload.text, facts, payload.kind)
         sources=dict(conversation.sources)
         for field,value in facts.items():
             if value!=conversation.ai_metadata.get(field):sources[field]=message.id
-        answer,task_kind=approved(payload.text,facts,payload.kind)
-        if answer is None and facts!=conversation.ai_metadata and not re.search(r'\?|\b(how|why|what|can|kivabe)\b',payload.text,re.I):
-            answer='স্যার, আপনার দেওয়া তথ্য নোট করেছি।' if facts.get('language')=='bn' else 'Sir, I have noted the details you shared.'
-        if answer is None:
-            context=KnowledgeService(self.session).retrieve(tenant,payload.text+' '+facts.get('business',''))
-            if context:answer=self._generate(payload.text,facts,context,tenant)
-            if not answer:
-                answer='স্যার, আপনার প্রশ্নটি টিমের কাছে রেখেছি। মারিয়া ম্যাডাম বিস্তারিত আলোচনা করবেন।' if facts.get('language')=='bn' else 'Sir, your question is with our team. Maria Madam will discuss the details.'
-                task_kind='business_development'
-        if not re.match(r'^(?:(?:Yes|Ji)[, ]+)?Sir\b|^(?:স্যার|জি স্যার)',answer,re.I):answer=('স্যার, ' if facts.get('language')=='bn' else 'Sir, ')+answer
         if task_kind:self.repository.task(conversation.id,message.id,task_kind,facts)
         conversation.ai_metadata=facts;conversation.sources=sources;message.answer=answer
         return {'answer':answer,'conversation_id':conversation.id,'task_kind':task_kind,'cached':False}
 
     @staticmethod
-    def _generate(text,facts,context,tenant):
+    def _generate(text, facts, tenant, language):
         from app.services import inference
-        if not inference.answer_lock.acquire(blocking=False):return None
-        future=inference.start_answer_worker(text,None,'',context,[],'auto',facts.get('language','bn'),time.monotonic()+8,tenant,
-            'Reply in two short sentences. Address Sir. Do not claim staff were notified.',{'_whatsapp_fast':True,'ai_metadata':facts})
+
+        if not inference.answer_lock.acquire(blocking=False):
+            raise HTTPException(429, 'Answer service is busy. Retry shortly.', headers={'Retry-After': '5'})
+        deadline = time.monotonic() + inference.ANSWER_TIMEOUT
+        future = inference.start_answer_worker(
+            text, None, '', '', [], 'auto', language, deadline, tenant,
+            inference.WHATSAPP_QUESTION_RULES, {'ai_metadata': facts} if facts else {},
+        )
         try:
-            result=future.result(timeout=8)
-            return result.get('answer') if isinstance(result,dict) else result
-        except Exception:return None
+            return future.result(timeout=max(0, deadline - time.monotonic()))['answer']
+        except concurrent.futures.TimeoutError as error:
+            raise HTTPException(504, 'Answer processing timed out.') from error
 
     def delivered(self,payload,tenant):
         conversation=self.repository.scope(tenant,payload.business_phone_id,payload.customer_id)

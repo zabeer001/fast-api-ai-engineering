@@ -11,6 +11,8 @@ from app.core.config import settings
 from app.database.session import session_scope
 from app.repositories.history import HistoryRepository
 
+CONTENT_FREE = {'/whatsapp/answer', '/whatsapp/transcribe'}
+
 EXCLUDED = {'/health','/ready','/whatsapp/request-history','/docs','/openapi.json','/redoc'}
 
 
@@ -44,7 +46,7 @@ def install(app):
         request.state.request_id=request_id
         should_record=enabled() and request.url.path not in EXCLUDED
         data=None
-        if should_record and 'application/json' in request.headers.get('content-type',''):
+        if should_record and request.url.path not in CONTENT_FREE and 'application/json' in request.headers.get('content-type',''):
             try:
                 size=int(request.headers.get('content-length','0'))
                 if 0<size<=65536: data=sanitize(json.loads(await request.body()))
@@ -57,12 +59,13 @@ def install(app):
         if should_record and tenant:
             output=None
             size=int(response.headers.get('content-length','0'))
-            if 'application/json' in response.headers.get('content-type','') and 0<size<=65536:
+            if request.url.path not in CONTENT_FREE and 'application/json' in response.headers.get('content-type','') and 0<size<=65536:
                 content=b''.join([part async for part in response.body_iterator])
                 try:output=sanitize(json.loads(content))
                 except (ValueError,TypeError):output={'omitted':'non-JSON response'}
                 response=Response(content=content,status_code=response.status_code,headers=dict(response.headers),background=response.background)
-            data=sanitize(getattr(request.state,'history_input',data))
+            if request.url.path not in CONTENT_FREE:
+                data=sanitize(getattr(request.state,'history_input',data))
             entry={'event_id':str(uuid.uuid4()),'request_id':request_id,'tenant':tenant,'method':request.method,
                 'path':request.url.path[:500],'status':response.status_code,'duration_ms':round((time.monotonic()-started)*1000,2),'input':data,'output':output}
             background=BackgroundTasks()

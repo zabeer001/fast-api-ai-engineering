@@ -52,6 +52,9 @@ server {{
     access_log /var/log/nginx/voice-transcription.access.log;
     error_log /var/log/nginx/voice-transcription.error.log;
 {proxy_location('= /answer', 270)}
+{proxy_location('= /whatsapp/answer', 270)}
+{proxy_location('= /whatsapp/reply', 270)}
+{proxy_location('= /whatsapp/transcribe', 270)}
 {proxy_location('/', 180)}
 }}
 '''
